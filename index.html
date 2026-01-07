@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lucky Bloom 🌸 ปลูกดอกไม้นำโชค</title>
+    <link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --p-pink: #FFCAD4; --p-rose: #F4978E; --p-green: #B7E4C7;
+            --p-blue: #A2D2FF; --p-purple: #E2CFF4; --p-bg: #FFF5F5;
+            --line-color: #5D4A44;
+        }
+
+        body {
+            font-family: 'Mali', cursive; background: var(--p-bg);
+            margin: 0; display: flex; justify-content: center; align-items: center;
+            height: 100vh; overflow: hidden; color: var(--line-color);
+        }
+
+        #game-container {
+            width: 380px; height: 660px; background: white;
+            border: 8px solid var(--p-rose); border-radius: 45px;
+            position: relative; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.15);
+        }
+
+        .screen {
+            position: absolute; width: 100%; height: 100%;
+            display: none; flex-direction: column; align-items: center;
+            padding: 30px; box-sizing: border-box; text-align: center;
+        }
+
+        .active-screen { display: flex; }
+
+        /* --- Home Screen --- */
+        #home-screen { background: linear-gradient(to bottom, #FFF5F5, #FFE3E0); justify-content: center; }
+        .logo { width: 180px; margin-bottom: 20px; animation: float 3s infinite ease-in-out; }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+        /* --- UI Elements --- */
+        .btn-main {
+            padding: 12px 35px; border-radius: 25px; background: var(--p-rose);
+            color: white; border: none; font-size: 18px; font-family: 'Mali';
+            cursor: pointer; box-shadow: 0 4px 10px rgba(244,151,142,0.3); transition: 0.2s;
+        }
+        .btn-main:hover { transform: scale(1.05); }
+
+        /* --- Pop-up Selection --- */
+        #packet-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.4); z-index: 100; display: none;
+            justify-content: center; align-items: center;
+        }
+        .packet-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px;
+            background: white; padding: 25px; border-radius: 30px;
+        }
+        .packet-item { cursor: pointer; font-size: 14px; }
+        .packet-item img { width: 70px; margin-bottom: 5px; transition: 0.3s; }
+        .packet-item:hover img { transform: translateY(-5px); }
+
+        /* --- Tear Screen --- */
+        .packet-large {
+            width: 240px; height: 320px; background: #FFCAD4; border: 3px solid var(--p-rose);
+            border-radius: 12px; position: relative; margin: 30px 0; overflow: hidden;
+            background-image: url('img/packet_placeholder.png'); /* Placeholder, ควรเปลี่ยนเป็นรูปซองที่เลือก */
+            background-size: cover; background-position: center;
+        }
+        .tear-line { position: absolute; top: 50px; left: 0; width: 100%; border-top: 4px dashed white; }
+        #tear-handle {
+            position: absolute; top: 32px; left: -10px; width: 50px; height: 45px;
+            background: white; border: 2px solid var(--p-rose); border-radius: 10px;
+            cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 10;
+        }
+
+        /* --- Garden Screen --- */
+        #garden-screen { justify-content: flex-end; padding-bottom: 80px; }
+        #flower-container {
+            width: 280px; height: 350px; display: flex; justify-content: center;
+            align-items: flex-end; position: relative; z-index: 1;
+        }
+        #flower-img { max-width: 90%; max-height: 90%; object-fit: contain; transform: scale(0); transition: 0.8s; }
+        .pot-area { position: relative; z-index: 10; margin-top: -35px; }
+        .pot {
+            width: 160px; height: 100px; background: #D4A373;
+            clip-path: polygon(0% 0%, 100% 0%, 82% 100%, 18% 100%);
+            border-bottom: 10px solid #A67C52;
+        }
+
+        /* --- Wrap Screen & Layering --- */
+        #bouquet-area {
+            width: 280px; height: 320px; position: relative;
+            display: flex; justify-content: center; align-items: center; margin-bottom: 20px;
+        }
+        .layer { position: absolute; object-fit: contain; transition: 0.3s; }
+        #layer-paper { width: 100%; z-index: 2; }
+        #layer-flower { width: 70%; z-index: 3; margin-top: -40px; }
+        #layer-ribbon { width: 45%; z-index: 4; margin-top: 100px; }
+
+        .selector-group { display: flex; gap: 10px; margin-bottom: 15px; }
+        .color-dot {
+            width: 35px; height: 35px; border-radius: 50%; border: 3px solid white;
+            cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+        }
+        .color-dot:hover { transform: scale(1.1); }
+
+
+        .dust-cloud {
+            position: absolute; width: 100%; height: 100%; background: rgba(255,255,255,0.9);
+            z-index: 200; display: none; align-items: center; justify-content: center;
+            flex-direction: column; backdrop-filter: blur(5px);
+        }
+
+        /* --- Final Card --- */
+        #final-card-render { /* ส่วนนี้จะถูกแปลงเป็นรูป */
+            background: white; border-radius: 20px;
+            padding: 20px; width: 90%; box-sizing: border-box;
+            display: flex; flex-direction: column; align-items: center;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.05);
+        }
+        #final-bouquet-area {
+            width: 220px; height: 240px; position: relative;
+            display: flex; justify-content: center; align-items: center;
+            margin-bottom: 10px; transform: scale(0.9);
+        }
+        input, textarea {
+            width: 100%; border: none; border-bottom: 1px solid #ddd;
+            font-family: 'Mali'; padding: 8px; outline: none; margin-bottom: 10px;
+            box-sizing: border-box; resize: none; /* ไม่อนุญาตให้ textarea ปรับขนาดเอง */
+        }
+        textarea { height: 60px; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="home-screen" class="screen active-screen">
+        <img src="img/lily_bloom.png" class="logo">
+        <h1 style="margin:0; color:var(--p-rose)">Lucky Bloom</h1>
+        <p>สร้างความโชคดีด้วยมือคุณ</p>
+        <button class="btn-main" onclick="openPacketSelection()">เริ่มเดินทาง ✨</button>
+    </div>
+
+    <div id="packet-overlay" onclick="closePop(event)">
+        <div class="packet-grid">
+            <div class="packet-item" onclick="selectSeed('lily')"><img src="img/packet_lily.png"><br>ลิลลี่</div>
+            <div class="packet-item" onclick="selectSeed('tulip')"><img src="img/packet_tulip.png"><br>ทิวลิป</div>
+            <div class="packet-item" onclick="selectSeed('rose')"><img src="img/packet_rose.png"><br>กุหลาบ</div>
+        </div>
+    </div>
+
+    <div id="tear-screen" class="screen">
+        <h3>ฉีกซองเพื่อเริ่มปลูก</h3>
+        <div class="packet-large" id="selected-packet-img">
+            <div class="tear-line"></div>
+            <div id="tear-handle">✂️</div>
+        </div>
+        <p style="font-size:14px; color:#888;">ลากกรรไกรจากซ้ายไปขวาเพื่อเปิดซอง</p>
+    </div>
+
+    <div id="garden-screen" class="screen">
+        <div id="growth-status" style="position:absolute; top:40px; font-weight:bold;">โรยเมล็ดลงในดิน...</div>
+        <div id="flower-container">
+            <img id="flower-img" src="">
+        </div>
+        <div class="pot-area">
+            <div class="pot"></div>
+        </div>
+        <button id="cut-btn" class="btn-main" style="display:none; margin-top:20px;">ตัดดอกไม้ ✂️</button>
+    </div>
+
+    <div id="wrap-screen" class="screen">
+        <h3>ออกแบบช่อดอกไม้</h3>
+        <div id="bouquet-area">
+            <img id="layer-paper" class="layer" src="img/paper_pink.png">
+            <img id="layer-flower" class="layer" src="">
+            <img id="layer-ribbon" class="layer" src="img/ribbon_white.png">
+        </div>
+        
+        <p style="font-size:14px; margin:5px;">สีกระดาษ:</p>
+        <div class="selector-group">
+            <div class="color-dot" style="background:var(--p-pink)" onclick="changePaper('pink')"></div>
+            <div class="color-dot" style="background:var(--p-green)" onclick="changePaper('green')"></div>
+            <div class="color-dot" style="background:var(--p-purple)" onclick="changePaper('purple')"></div>
+        </div>
+
+        <p style="font-size:14px; margin:5px;">สีริบบิ้น:</p>
+        <div class="selector-group">
+            <div class="color-dot" style="background:#fff; border:1px solid #ddd;" onclick="changeRibbon('white')"></div>
+            <div class="color-dot" style="background:var(--p-pink)" onclick="changeRibbon('pink')"></div>
+            <div class="color-dot" style="background:var(--p-blue)" onclick="changeRibbon('blue')"></div>
+        </div>
+
+        <button class="btn-main" onclick="assembleBouquet()">จัดช่อสมบูรณ์ ✨</button>
+        <div id="dust" class="dust-cloud">☁️ กำลังจัดช่อ...</div>
+    </div>
+
+    <div id="final-screen" class="screen">
+        <h2 style="color:var(--p-rose); margin: 0 0 10px 0;">ช่อดอกไม้ของคุณสำเร็จแล้ว!</h2>
+        
+        <div id="final-card-render">
+            <div id="final-bouquet-area">
+                <img id="final-layer-paper" class="layer" src="" style="width: 100%; z-index: 1;">
+                <img id="final-layer-flower" class="layer" src="" style="width: 70%; z-index: 2; margin-top: -30px;">
+                <img id="final-layer-ribbon" class="layer" src="" style="width: 45%; z-index: 3; margin-top: 80px;">
+            </div>
+
+            <p id="prediction-text" style="font-size:13px; font-style:italic; padding:0 20px; margin-bottom: 10px;"></p>
+            
+            <div class="card-box" style="margin-top: 0; padding: 15px; border: none; box-shadow: none;">
+                <input type="text" id="to-who" placeholder="ส่งถึงคุณ...">
+                <textarea id="bless-msg" placeholder="ข้อความให้กำลังใจ..."></textarea>
+                <p style="font-size:10px; color:#aaa; margin:0;">จาก: Lucky Bloom</p>
+            </div>
+        </div>
+        
+        <button class="btn-main" style="margin-top:15px;" onclick="saveCardAsImage()">บันทึกการ์ด 💾</button>
+        <button class="btn-main" style="margin-top:10px; background:#ccc; color:#555;" onclick="location.reload()">ปลูกดอกไม้อื่นต่อ</button>
+    </div>
+</div>
+
+<script>
+    let currentSeed = '';
+    let currentPaperColor = 'pink'; // ค่าเริ่มต้น
+    let currentRibbonColor = 'white'; // ค่าเริ่มต้น
+
+    const flowerData = {
+        lily: { stages: ['img/lily_seed.png', 'img/lily_sprout.png', 'img/lily_bud.png', 'img/lily_bloom.png'], luck: 'ลิลลี่: ความจริงใจของคุณจะนำพาโอกาสที่บริสุทธิ์และสดใสมาให้ชีวิต' },
+        tulip: { stages: ['img/tulip_seed.png', 'img/tulip_sprout.png', 'img/tulip_bud.png', 'img/tulip_bloom.png'], luck: 'ทิวลิป: การรอคอยกำลังจะสิ้นสุด ข่าวดีที่คุณปรารถนากำลังจะมาถึง' },
+        rose: { stages: ['img/rose_seed.png', 'img/rose_sprout.png', 'img/rose_bud.png', 'img/rose_bloom.png'], luck: 'กุหลาบ: ความรักและความสำเร็จจะเบ่งบานตามความพยายามที่มั่นคงของคุณ' }
+    };
+
+    // การเปลี่ยนหน้า
+    function nav(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active-screen'));
+        document.getElementById(id).classList.add('active-screen');
+    }
+
+    function openPacketSelection() { document.getElementById('packet-overlay').style.display = 'flex'; }
+    function closePop(e) { if(e.target.id === 'packet-overlay') e.target.style.display = 'none'; }
+
+    function selectSeed(type) {
+        currentSeed = type;
+        document.getElementById('packet-overlay').style.display = 'none';
+        
+        // กำหนดรูปซองเมล็ดที่เลือกในหน้า Tear Screen
+        document.getElementById('selected-packet-img').style.backgroundImage = `url('img/packet_${type}.png')`;
+        
+        nav('tear-screen');
+        initTearEffect();
+    }
+
+    // ระบบฉีกซอง
+    function initTearEffect() {
+        const handle = document.getElementById('tear-handle');
+        handle.style.left = '-10px'; // รีเซ็ตตำแหน่งกรรไกร
+        let isDragging = false;
+        handle.onmousedown = () => isDragging = true;
+        window.onmouseup = () => isDragging = false;
+
+        window.onmousemove = (e) => {
+            if (!isDragging) return;
+            const rect = handle.parentElement.getBoundingClientRect();
+            let x = e.clientX - rect.left;
+            if (x < 0) x = 0;
+            // ปรับระยะการลากให้เหมาะสมกับความกว้างซอง
+            if (x > 190) { // 190 คือตำแหน่งที่ถือว่าฉีกสุดซอง
+                isDragging = false;
+                startGrowthCycle();
+                // alert('ฉีกซองสำเร็จ!'); // สามารถใส่เสียงหรือ effect อื่นๆ
+            }
+            handle.style.left = x + 'px';
+        };
+    }
+
+    // ระบบการปลูก
+    function startGrowthCycle() {
+        nav('garden-screen');
+        const img = document.getElementById('flower-img');
+        const status = document.getElementById('growth-status');
+        const stages = flowerData[currentSeed].stages;
+        
+        let s = 0;
+        img.src = stages[0];
+        img.style.transform = 'scale(0.8)';
+        
+        const growInterval = setInterval(() => {
+            s++;
+            if (s < 4) {
+                img.src = stages[s];
+                img.style.transform = `scale(${0.8 + (s * 0.05)})`;
+                status.innerText = ['ต้นอ่อนเริ่มมาแล้ว...', 'ดอกตูมใกล้จะบาน!', 'บานสะพรั่ง สวยงามมาก ✨'][s-1];
+            } else {
+                clearInterval(growInterval);
+                document.getElementById('cut-btn').style.display = 'block';
+            }
+        }, 1500);
+    }
+
+    // ระบบจัดช่อ (Layering)
+    document.getElementById('cut-btn').onclick = () => {
+        nav('wrap-screen');
+        document.getElementById('layer-flower').src = flowerData[currentSeed].stages[3];
+        // ตั้งค่าเริ่มต้นของกระดาษและริบบิ้นในหน้าจัดช่อ
+        document.getElementById('layer-paper').src = `img/paper_${currentPaperColor}.png`;
+        document.getElementById('layer-ribbon').src = `img/ribbon_${currentRibbonColor}.png`;
+    };
+
+    function changePaper(color) {
+        currentPaperColor = color;
+        document.getElementById('layer-paper').src = `img/paper_${color}.png`;
+    }
+
+    function changeRibbon(color) {
+        currentRibbonColor = color;
+        document.getElementById('layer-ribbon').src = `img/ribbon_${color}.png`;
+    }
+
+    function assembleBouquet() {
+        const dust = document.getElementById('dust');
+        dust.style.display = 'flex';
+        
+        // ดึงรูปที่เลือกปัจจุบันจากหน้าจัดช่อ
+        const selectedPaperSrc = document.getElementById('layer-paper').src;
+        const selectedFlowerSrc = document.getElementById('layer-flower').src;
+        const selectedRibbonSrc = document.getElementById('layer-ribbon').src;
+
+        setTimeout(() => {
+            dust.style.display = 'none';
+            nav('final-screen');
+            
+            // ส่งรูปไปแสดงผลที่หน้าสุดท้าย
+            document.getElementById('final-layer-paper').src = selectedPaperSrc;
+            document.getElementById('final-layer-flower').src = selectedFlowerSrc;
+            document.getElementById('final-layer-ribbon').src = selectedRibbonSrc;
+            
+            document.getElementById('prediction-text').innerText = flowerData[currentSeed].luck;
+        }, 2000);
+    }
+
+    // --- ฟังก์ชันบันทึกการ์ดเป็นรูปภาพ (Save as Image) ---
+    function saveCardAsImage() {
+        // ซ่อนปุ่มต่างๆ ก่อนถ่ายรูป
+        const buttonsToHide = document.querySelectorAll('#final-screen .btn-main');
+        buttonsToHide.forEach(btn => btn.style.display = 'none');
+        
+        // เลือก div ที่ต้องการแปลงเป็นรูปภาพ
+        const captureElement = document.getElementById('final-card-render');
+
+        html2canvas(captureElement, {
+            backgroundColor: null, // ทำให้พื้นหลังเป็นโปร่งใสถ้าต้องการ หรือกำหนดสี
+            useCORS: true, // สำคัญมากสำหรับรูปภาพที่มาจากภายนอก (CDN/ไฟล์ในเครื่อง)
+            allowTaint: true, // อนุญาตให้ดึงรูปภาพจากแหล่งที่มาเดียวกัน
+            scale: 2, // เพิ่ม scale เพื่อความละเอียดที่สูงขึ้น
+        }).then(canvas => {
+            // สร้างลิงก์ดาวน์โหลด
+            const link = document.createElement('a');
+            link.download = 'lucky_bloom_card.png';
+            link.href = canvas.toDataURL('image/png'); // แปลง canvas เป็น data URL (รูปภาพ)
+            link.click(); // คลิกเพื่อเริ่มดาวน์โหลด
+
+            // แสดงปุ่มกลับมาหลังถ่ายรูป
+            buttonsToHide.forEach(btn => btn.style.display = '');
+        }).catch(err => {
+            console.error("เกิดข้อผิดพลาดในการบันทึกภาพ:", err);
+            alert("ไม่สามารถบันทึกรูปภาพได้ ลองใหม่อีกครั้ง หรือตรวจสอบ Console (F12) สำหรับรายละเอียด.");
+            buttonsToHide.forEach(btn => btn.style.display = ''); // แสดงปุ่มกลับมาแม้เกิด error
+        });
+    }
+
+</script>
+
+</body>
+</html>
